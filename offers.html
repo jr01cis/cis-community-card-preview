@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Community Card offers (prototype)</title>
+<link rel="stylesheet" href="cc2.css">
+<link rel="stylesheet" href="proto.css">
+</head>
+<body class="cc2-proto">
+
+<!-- Prototype only: stand-in for the site header -->
+<header class="cc2-proto-header">
+  <a class="cc2-proto-logo" href="index.html"><img src="assets/logo-h-colour.png" width="640" height="100" alt="CIS College"></a>
+  <span class="cc2-proto-tag">Preview</span>
+  <nav class="cc2-proto-lang" aria-label="Language"><a href="?lang=en" data-lang="en">EN</a><a href="?lang=ar" data-lang="ar" lang="ar">عربي</a></nav>
+  <span class="cc2-proto-menu" aria-hidden="true"><i></i><i></i><i></i></span>
+</header>
+
+<!-- The page body: this element, cc2.css, cc2.js and the partners data are what moves into the shortcode -->
+<div class="cc2" data-cc2-page="offers">
+  <noscript>This page needs JavaScript to show the offers.</noscript>
+</div>
+
+<!-- Prototype only: stand-ins for the site's mobile bottom bar and chat bubble -->
+<div class="cc2-proto-bottombar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<div class="cc2-proto-chat" aria-hidden="true"></div>
+
+<script src="partners.js"></script>
+<script>
+/* Prototype only: language from ?lang=ar, links between the two pages, and ?demo=1 sample data */
+(function () {
+  var q = new URLSearchParams(location.search), lang = q.get('lang') === 'ar' ? 'ar' : 'en', demo = q.get('demo') === '1';
+  var suffix = (lang === 'ar' ? '?lang=ar' : '') + (demo ? (lang === 'ar' ? '&' : '?') + 'demo=1' : '');
+  var root = document.querySelector('.cc2');
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  root.setAttribute('data-cc2-lang', lang);
+  root.setAttribute('data-cc2-offers-url', 'offers.html' + suffix);
+  root.setAttribute('data-cc2-card-url', 'index.html' + suffix);
+  document.querySelector('.cc2-proto-logo').setAttribute('href', 'index.html' + suffix);
+  [].forEach.call(document.querySelectorAll('.cc2-proto-lang a'), function (a) {
+    var l = a.getAttribute('data-lang');
+    if (l === lang) a.className = 'is-on';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      location.href = location.pathname + (l === 'ar' ? '?lang=ar' : '') + (demo ? (l === 'ar' ? '&' : '?') + 'demo=1' : '') + location.hash;
+    });
+  });
+  /* ?demo=1 adds one made-up partner with every optional field filled, to review the full sheet.
+     It is sample data, it is not in partners.json. */
+  if (demo && window.CC_PARTNERS) {
+    window.CC_PARTNERS.push({
+      name: 'Sample Cafe (demo data)', cat: 'Restaurants and Cafes', discount: '20% OFF',
+      details: 'On dine-in and takeaway. This entry is sample data, it shows an offer with every field filled.',
+      code: 'SAMPLE20', until: '2027-06-30', link: 'https://www.instagram.com/ciscareercommunity/', where: 'nowall', tile: '',
+      scope: 'listed', phone: '+961 81 666 804',
+      locs: [
+        { n: 'Hamra, Beirut', m: 'https://www.google.com/maps/search/?api=1&query=Hamra+Beirut' },
+        { n: 'Jounieh', m: 'https://www.google.com/maps/search/?api=1&query=Jounieh' },
+        { n: 'Tripoli', m: '' }
+      ]
+    });
+  }
+})();
+</script>
+<script src="cc2.js"></script>
+</body>
+</html>
