@@ -1262,8 +1262,13 @@
   }
 
   /* ================================================================== CARD PAGE */
+  /* window.CC2_ASSETS {file: url} wins over data-cc2-assets + file (the website uses its media library) */
+  function asset(ctx, name) {
+    var map = W.CC2_ASSETS;
+    return esc(map && map[name] ? map[name] : ctx.assets + name);
+  }
   function cardFront(ctx) {
-    var a = esc(ctx.assets) + 'card-front-logo.png';
+    var a = asset(ctx, 'card-front-logo.png');
     return '<svg viewBox="0 0 1063 591" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + arcs('cc2-clip-' + (++uid)) +
       '<image href="' + a + '" xlink:href="' + a + '" x="40" y="42" width="212" height="176"/>' +
       '<text x="50" y="333" font-size="70" font-weight="800" fill="#fff" textLength="110" lengthAdjust="spacingAndGlyphs">CIS</text>' +
@@ -1271,7 +1276,7 @@
       '<text x="52" y="507" font-size="34" font-weight="300" fill="#fff" textLength="556" lengthAdjust="spacingAndGlyphs">One Community. More Opportunities</text></svg>';
   }
   function cardBack(ctx) {
-    var logo = esc(ctx.assets) + 'card-back-logo.png', qr = esc(ctx.assets) + 'qr-card-offers-white.svg';
+    var logo = asset(ctx, 'card-back-logo.png'), qr = asset(ctx, 'qr-card-offers-white.svg');
     var blue = '#4C97F5';
     return '<svg viewBox="0 0 1063 591" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
       '<rect width="1063" height="591" fill="#1A265E"/><rect width="1063" height="138" fill="#0859CF"/>' +

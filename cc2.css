@@ -79,6 +79,7 @@
 .cc2 .cc2-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 html.cc2-lock { overflow: hidden; }
+html.cc2-lock #zsiq_float { visibility: hidden !important; }
 
 /* ---------- layout and type ---------- */
 .cc2 .cc2-wrap { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: var(--cc2-pad); }
