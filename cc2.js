@@ -87,7 +87,17 @@
       sh_show: 'Show your Community Card before you pay.',
       sh_code: 'Use this promo code when you order.', copy: 'Copy', copied: 'Copied',
       sh_until: 'Valid until {date}.',
-      sh_all: 'Valid at all branches.', sh_online: 'Valid for online orders only.', sh_listed: 'Valid at these locations:',
+      sh_online_how: 'Order online and mention your Community Card.',
+      wh_title: 'Where it works',
+      wh_all: 'All branches', wh_all_sub: 'The offer is valid at every branch.',
+      wh_online: 'Online', wh_online_sub: 'The offer is valid for online orders only.',
+      n_places: function (n) { return n === 1 ? '1 place' : n + ' places'; },
+      u_km: '{n} km', u_m: '{n} m',
+      near: 'Near me', near_title: 'Near you',
+      near_denied: 'Location is blocked. Allow it in your browser, then try again.',
+      near_fail: 'Could not find your location. Try again.',
+      near_none: 'Location is not available in this browser.',
+      grp_wide: 'All branches or online', grp_rest: 'Other offers',
       sh_soon: 'This partner has joined the network. The offer will be listed here soon.',
       map: 'Map', call: 'Call', instagram: 'Instagram', facebook: 'Facebook', website: 'Website',
       sh_foot: 'Offers are provided by the partner and may change.',
@@ -143,7 +153,17 @@
       sh_show: 'أبرز بطاقة مجتمع CIS قبل الدفع.',
       sh_code: 'استخدم رمز الخصم هذا عند الطلب.', copy: 'نسخ', copied: 'تم النسخ',
       sh_until: 'صالح حتى {date}.',
-      sh_all: 'صالح في جميع الفروع.', sh_online: 'صالح للطلبات عبر الإنترنت فقط.', sh_listed: 'صالح في هذه المواقع:',
+      sh_online_how: 'اطلب عبر الإنترنت واذكر بطاقة مجتمع CIS.',
+      wh_title: 'أين يسري العرض',
+      wh_all: 'جميع الفروع', wh_all_sub: 'العرض صالح في جميع الفروع.',
+      wh_online: 'عبر الإنترنت', wh_online_sub: 'العرض صالح للطلبات عبر الإنترنت فقط.',
+      n_places: function (n) { return arCount(n, 'موقع واحد', 'موقعان', 'مواقع', 'موقعاً', 'موقع'); },
+      u_km: '{n} كم', u_m: '{n} م',
+      near: 'بالقرب مني', near_title: 'بالقرب منك',
+      near_denied: 'خدمة الموقع محظورة. اسمح بها في المتصفح ثم حاول مجدداً.',
+      near_fail: 'تعذّر تحديد موقعك. حاول مجدداً.',
+      near_none: 'خدمة الموقع غير متاحة في هذا المتصفح.',
+      grp_wide: 'جميع الفروع أو عبر الإنترنت', grp_rest: 'عروض أخرى',
       sh_soon: 'انضم هذا الشريك إلى شبكتنا، وستُنشر تفاصيل العرض هنا قريباً.',
       map: 'الخريطة', call: 'اتصال', instagram: 'إنستغرام', facebook: 'فيسبوك', website: 'الموقع',
       sh_foot: 'العروض مقدمة من الشريك وقد تتغير.',
@@ -198,30 +218,74 @@
     return null;
   }
 
-  /* Lower case, no accents, no Arabic marks, unified Arabic letter forms */
+  /* Lower case, no accents, no Arabic marks, unified Arabic letter forms.
+     The character classes are built from code points, so this file holds no invisible combining characters. */
+  function chars() {
+    var s = '', i;
+    for (i = 0; i < arguments.length; i++) s += String.fromCharCode(arguments[i]);
+    return s;
+  }
+  var ARABIC = chars(0x600) + '-' + chars(0x6FF);
+  var RE_MARKS = new RegExp('[' + chars(0x300) + '-' + chars(0x36F) + chars(0x64B) + '-' + chars(0x65F) + chars(0x670, 0x640) + ']', 'g');
+  var RE_ALEF = new RegExp('[' + chars(0x622, 0x623, 0x625, 0x671) + ']', 'g');
+  var RE_YEH = new RegExp(chars(0x649), 'g');
+  var RE_TEH = new RegExp(chars(0x629), 'g');
+  var RE_APOS = new RegExp("['`" + chars(0x2019, 0x2018) + ']', 'g');
+  var RE_NOT_WORD = new RegExp('[^a-z0-9' + ARABIC + '%]+', 'g');
+  var RE_NOT_NAME = new RegExp('[^A-Za-z0-9' + chars(0xC0) + '-' + chars(0x24F) + ARABIC + ' ]+', 'g');
   function fold(s) {
     s = String(s == null ? '' : s).toLowerCase();
     if (s.normalize) s = s.normalize('NFD');
-    return s
-      .replace(/[̀-ًͯ-ٰٟـ]/g, '')
-      .replace(/[آأإٱ]/g, 'ا')
-      .replace(/ى/g, 'ي')
-      .replace(/ة/g, 'ه');
+    return s.replace(RE_MARKS, '').replace(RE_ALEF, chars(0x627)).replace(RE_YEH, chars(0x64A)).replace(RE_TEH, chars(0x647));
   }
   function norm(s) {
-    return fold(s).replace(/['’‘`]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9؀-ۿ%]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return fold(s).replace(RE_APOS, '').replace(/&/g, ' and ').replace(RE_NOT_WORD, ' ').replace(/\s+/g, ' ').trim();
   }
   function slugify(s) {
-    return fold(s).replace(/['’‘`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return fold(s).replace(RE_APOS, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
   function safeUrl(u) {
     u = String(u == null ? '' : u).trim();
     return /^https?:\/\//i.test(u) ? u : '';
   }
   function monogram(name) {
-    var words = String(name).replace(/[^A-Za-z0-9À-ɏ؀-ۿ ]+/g, ' ').trim().split(/\s+/);
+    var words = String(name).replace(RE_NOT_NAME, ' ').trim().split(/\s+/);
     var a = words[0] ? words[0].charAt(0) : '', b = words[1] ? words[1].charAt(0) : (words[0] || '').charAt(1);
     return (a + b).toUpperCase();
+  }
+
+  /* ------------------------------------------------------------------ places */
+  function num(v) {
+    var n = typeof v === 'number' ? v : parseFloat(v);
+    return isFinite(n) ? n : null;
+  }
+  function okCoords(lat, lng) {
+    return lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  }
+  /* Coordinates written inside a long Google Maps link. Short maps.app.goo.gl links carry none: the live build resolves those on the server when the partner is saved. */
+  function coordsFromLink(u) {
+    var m = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(u) ||
+      /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(u) ||
+      /[?&](?:q|query|ll|sll|center|destination|daddr)=(?:loc:)?(-?\d+(?:\.\d+)?)(?:,|%2C)(?:\+|%20)?(-?\d+(?:\.\d+)?)/i.exec(u);
+    if (!m) return null;
+    var lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+    return okCoords(lat, lng) ? [lat, lng] : null;
+  }
+  function kmBetween(aLat, aLng, bLat, bLng) {
+    var rad = Math.PI / 180, dLat = (bLat - aLat) * rad, dLng = (bLng - aLng) * rad;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  /* The nearest place of a partner that has coordinates, or null */
+  function nearest(p, pos) {
+    var best = null;
+    if (!pos || p.locKind !== 'places') return null;
+    p.locs.forEach(function (l) {
+      if (l.lat == null) return;
+      var km = kmBetween(pos.lat, pos.lng, l.lat, l.lng);
+      if (!best || km < best.km) best = { km: km, loc: l };
+    });
+    return best;
   }
 
   /* Details may hold a little HTML (links). Keep text and safe links only. */
@@ -282,9 +346,21 @@
         where: r.where || 'all',
         tile: safeUrl(r.tile),
         scope: String(r.scope || '').trim().toLowerCase(),
-        locs: (Array.isArray(r.locs) ? r.locs : []).filter(function (l) { return l && l.n; }).map(function (l) { return { n: String(l.n), m: safeUrl(l.m) }; }),
+        /* places: {n: name, m: Google Maps link, lat, lng}. Without lat and lng the coordinates are read from the link when it holds them */
+        locs: (Array.isArray(r.locs) ? r.locs : []).filter(function (l) { return l && l.n; }).map(function (l) {
+          var m = safeUrl(l.m), lat = num(l.lat), lng = num(l.lng), c;
+          if (!okCoords(lat, lng)) {
+            c = coordsFromLink(m);
+            lat = c ? c[0] : null;
+            lng = c ? c[1] : null;
+          }
+          return { n: String(l.n).trim(), m: m, lat: lat, lng: lng };
+        }),
         phone: String(r.phone || r.tel || '').trim()
       };
+      /* where the offer works: every branch, online only, a list of places, or not set yet */
+      p.locKind = p.scope === 'online' ? 'online' : p.scope === 'all' ? 'all' : p.locs.length ? 'places' : '';
+      p.geo = p.locKind === 'places' && p.locs.some(function (l) { return l.lat != null; });
       p.group = GROUP_OF[p.cat] || (p.cat === CIS_CAT ? 'cis' : 'other');
       var s = slugify(p.name) || 'partner', base = s, i = 2;
       while (seen[s]) s = base + '-' + (i++);
@@ -296,8 +372,9 @@
         var cm = /\b(?:promo|coupon)\s+code\s+([A-Z0-9]{3,16})\b/.exec(p.details);
         if (cm) p.code = cm[1];
       }
-      var g = p.group;
-      p.hay = ' ' + norm([p.name, p.details, p.discount, p.cat, CAT_AR[p.cat] || '', T.en['g_' + g] || '', T.ar['g_' + g] || ''].join(' ')) + ' ' + norm(p.name).replace(/ /g, '') + ' ';
+      var g = p.group, wk = p.locKind === 'all' ? 'wh_all' : p.locKind === 'online' ? 'wh_online' : '';
+      var places = p.locKind === 'places' ? p.locs.map(function (l) { return l.n; }).join(' ') : '';
+      p.hay = ' ' + norm([p.name, p.details, p.discount, p.cat, CAT_AR[p.cat] || '', T.en['g_' + g] || '', T.ar['g_' + g] || '', places, wk ? T.en[wk] + ' ' + T.ar[wk] : ''].join(' ')) + ' ' + norm(p.name).replace(/ /g, '') + ' ';
       out.push(p);
     });
     return out;
@@ -362,6 +439,7 @@
     chevl: '<path d="m15 6-6 6 6 6"/>',
     chevr: '<path d="m9 6 6 6-6 6"/>',
     pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/>',
+    near: '<path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7 7.1-17Z"/>',
     phone: '<path d="M6.6 3.5h2.6l1.4 4-1.9 1.3a12 12 0 0 0 6.5 6.5l1.3-1.9 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/>',
     card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
     tag: '<path d="M3.5 12.6V5A1.5 1.5 0 0 1 5 3.5h7.6a1.5 1.5 0 0 1 1 .4l6.5 6.5a1.5 1.5 0 0 1 0 2.2l-7.5 7.5a1.5 1.5 0 0 1-2.2 0L3.9 13.6a1.5 1.5 0 0 1-.4-1Z"/><circle cx="8" cy="8" r="1.2"/>',
@@ -431,6 +509,7 @@
       cardUrl: root.getAttribute('data-cc2-card-url') || 'index.html',
       assets: root.getAttribute('data-cc2-assets') || 'assets/',
       all: all, offers: offers, bySlug: bySlug,
+      pos: null, /* the visitor's position once Near me has it: {lat, lng, at}. It stays in the page, it is never stored or sent. */
       cis: offers.filter(function (p) { return p.group === 'cis'; })[0] || null
     };
   }
@@ -467,6 +546,26 @@
     return ctx.rtl ? (CAT_AR[p.cat] || p.cat) : p.cat;
   }
   function groupLabel(ctx, p) { return ctx.t['g_' + p.group] || catLabel(ctx, p); }
+
+  /* Where the offer works, as shown on a card: "All branches", "Online", the one place, or "3 places". Empty when not set. */
+  function whereText(ctx, p) {
+    if (p.locKind === 'all') return ctx.t.wh_all;
+    if (p.locKind === 'online') return ctx.t.wh_online;
+    if (p.locKind === 'places') return p.locs.length === 1 ? p.locs[0].n : ctx.t.n_places(p.locs.length);
+    return '';
+  }
+  function whereHTML(ctx, p) {
+    var txt = whereText(ctx, p);
+    if (!txt) return '';
+    return '<span class="cc2-where">' + ic(p.locKind === 'online' ? 'website' : 'pin') +
+      '<b class="cc2-dist" hidden></b><i class="cc2-dot" hidden></i>' +
+      '<span class="cc2-where-txt" dir="auto">' + esc(txt) + '</span></span>';
+  }
+  function fmtDist(ctx, km) {
+    if (km < 0.95) return fill(ctx.t.u_m, { n: Math.max(50, Math.round(km * 20) * 50) });
+    if (km < 9.95) return fill(ctx.t.u_km, { n: km.toFixed(1) });
+    return fill(ctx.t.u_km, { n: Math.round(km) });
+  }
 
   function logoHTML(p, cls, eager, alt) {
     var mono = monogram(p.name);
@@ -507,7 +606,7 @@
   }
 
   var toastEl = null, toastTimer = 0;
-  function toast(ctx, text, icon) {
+  function toast(ctx, text, icon, long) {
     if (!toastEl) {
       toastEl = D.createElement('div');
       toastEl.className = 'cc2-toast';
@@ -516,10 +615,11 @@
       portal(ctx).appendChild(toastEl);
     }
     toastEl.innerHTML = ic(icon || 'check') + '<span>' + esc(text) + '</span>';
+    toastEl.classList.toggle('is-long', !!long);
     void toastEl.offsetWidth;
     toastEl.classList.add('is-on');
     W.clearTimeout(toastTimer);
-    toastTimer = W.setTimeout(function () { toastEl.classList.remove('is-on'); }, 1900);
+    toastTimer = W.setTimeout(function () { toastEl.classList.remove('is-on'); }, long ? 5200 : 1900);
   }
 
   function burst(ctx, el) {
@@ -567,18 +667,24 @@
       '<span class="cc2-cis-go">' + esc(ctx.t.cis_go) + ic('arrow', 'cc2-flip-rtl') + '</span></a>';
   }
 
+  function cardLabel(ctx, p) {
+    var w = whereText(ctx, p);
+    return p.name + ', ' + discText(ctx, p) + (w ? ', ' + w : '');
+  }
   function dealCard(ctx, p, href) {
-    return '<a class="cc2-deal" href="' + esc(href) + '" data-cc2-open="' + esc(p.slug) + '" aria-label="' + esc(p.name + ', ' + discText(ctx, p)) + '">' +
+    return '<a class="cc2-deal" href="' + esc(href) + '" data-cc2-open="' + esc(p.slug) + '" aria-label="' + esc(cardLabel(ctx, p)) + '">' +
       logoHTML(p) +
       '<span class="cc2-deal-body">' + discHTML(ctx, p) +
       '<span class="cc2-deal-name cc2-ltr">' + esc(p.name) + '</span>' +
-      '<span class="cc2-deal-cat">' + esc(groupLabel(ctx, p)) + '</span></span></a>';
+      '<span class="cc2-deal-cat">' + esc(groupLabel(ctx, p)) + '</span>' + whereHTML(ctx, p) + '</span></a>';
   }
 
   /* ================================================================== OFFERS PAGE */
   function initOffers(ctx) {
     var root = ctx.root, t = ctx.t, offers = ctx.offers;
-    var state = { cat: 'all', q: '', saved: false };
+    var state = { cat: 'all', q: '', saved: false, near: false };
+    /* "Near me" only exists once at least one partner has a place with coordinates */
+    var hasGeo = offers.some(function (p) { return p.geo; });
     var counts = { all: offers.length };
     offers.forEach(function (p) { counts[p.group] = (counts[p.group] || 0) + 1; });
     var top = pickTop(offers, 10);
@@ -592,11 +698,13 @@
     var cardsHTML = offers.map(function (p) {
       var saved = Saved.has(p.slug);
       return '<article class="cc2-offer" data-slug="' + esc(p.slug) + '">' +
-        '<a class="cc2-offer-link" href="#' + esc(p.slug) + '" data-cc2-open="' + esc(p.slug) + '" aria-label="' + esc(p.name + ', ' + discText(ctx, p)) + '">' +
+        '<a class="cc2-offer-link" href="#' + esc(p.slug) + '" data-cc2-open="' + esc(p.slug) + '" aria-label="' + esc(cardLabel(ctx, p)) + '">' +
         logoHTML(p) +
         '<span class="cc2-offer-body">' + discHTML(ctx, p) +
         '<span class="cc2-offer-name cc2-ltr">' + esc(p.name) + '</span>' +
-        (p.details ? '<span class="cc2-offer-note cc2-ltr">' + esc(p.details) + '</span>' : '') +
+        whereHTML(ctx, p) +
+        /* details that only repeat the place ("Baakline.") are not printed twice */
+        (p.details && !(p.locKind === 'places' && p.locs.length === 1 && norm(p.details) === norm(p.locs[0].n)) ? '<span class="cc2-offer-note cc2-ltr">' + esc(p.details) + '</span>' : '') +
         '</span></a>' +
         '<button type="button" class="cc2-heart" data-cc2-save="' + esc(p.slug) + '" aria-pressed="' + (saved ? 'true' : 'false') + '" aria-label="' + esc(fill(saved ? t.unsave_x : t.save_x, { name: p.name })) + '">' + ic('heart') + '</button>' +
         '</article>';
@@ -610,7 +718,9 @@
           '<input class="cc2-search-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t.search_ph) + '" aria-label="' + esc(t.search_ph) + '">' +
           '<button type="button" class="cc2-search-clear" aria-label="' + esc(t.search_clear) + '" hidden>' + ic('x') + '</button></label>' +
         '<button type="button" class="cc2-savedbtn" aria-pressed="false" aria-label="' + esc(t.saved_btn) + '" title="' + esc(t.saved_btn) + '">' + ic('heart') + '<span class="cc2-savedbtn-n" hidden></span></button>' +
-        '<div class="cc2-chips"><div class="cc2-seg" role="group" aria-label="' + esc(t.cats_label) + '"><span class="cc2-ink" aria-hidden="true"></span>' + chips + '</div></div>' +
+        '<div class="cc2-chips">' +
+          (hasGeo ? '<span class="cc2-near-wrap"><button type="button" class="cc2-near" aria-pressed="false">' + ic('near') + '<span>' + esc(t.near) + '</span></button></span>' : '') +
+          '<div class="cc2-seg" role="group" aria-label="' + esc(t.cats_label) + '"><span class="cc2-ink" aria-hidden="true"></span>' + chips + '</div></div>' +
       '</div></div>' +
       '<div class="cc2-wrap cc2-body">' +
         '<div class="cc2-discover">' +
@@ -629,8 +739,42 @@
     var savedBtn = qs(root, '.cc2-savedbtn'), savedN = qs(root, '.cc2-savedbtn-n'), seg = qs(root, '.cc2-seg'), chipsBox = qs(root, '.cc2-chips');
     var discover = qs(root, '.cc2-discover'), results = qs(root, '.cc2-results'), titleEl = qs(root, '.cc2-results-title'), countEl = qs(root, '.cc2-count');
     var grid = qs(root, '.cc2-grid'), empty = qs(root, '.cc2-empty'), deals = qs(root, '.cc2-deals'), progress = qs(root, '.cc2-progress i');
-    var cards = qsa(grid, '.cc2-offer').map(function (el) { return { el: el, p: ctx.bySlug[el.getAttribute('data-slug')] }; });
+    var cards = qsa(grid, '.cc2-offer').map(function (el, i) {
+      return { el: el, p: ctx.bySlug[el.getAttribute('data-slug')], idx: i, grp: 0, near: null, distEl: qs(el, '.cc2-dist'), dotEl: qs(el, '.cc2-dot'), txtEl: qs(el, '.cc2-where-txt') };
+    });
+    var order = cards.slice(), nearBtn = qs(root, '.cc2-near'), nearBusy = false;
+    var headWide = D.createElement('h3'), headRest = D.createElement('h3');
+    headWide.className = headRest.className = 'cc2-grid-head';
+    headWide.textContent = t.grp_wide;
+    headRest.textContent = t.grp_rest;
     var enterTimer = 0;
+
+    /* Near me: offers with a known distance first (nearest first), then all branches and online, then the rest.
+       Leaving Near me puts every card back where it was. */
+    function layoutOrder() {
+      var on = state.near && !!ctx.pos, frag = D.createDocumentFragment(), last = 0;
+      cards.forEach(function (c) {
+        c.near = on ? nearest(c.p, ctx.pos) : null;
+        c.grp = !on ? 0 : c.near ? 0 : (c.p.locKind === 'all' || c.p.locKind === 'online') ? 1 : 2;
+      });
+      order = cards.slice();
+      if (on) order.sort(function (a, b) {
+        if (a.grp !== b.grp) return a.grp - b.grp;
+        if (a.grp === 0) return (a.near.km - b.near.km) || (a.idx - b.idx);
+        if (a.grp === 1 && a.p.locKind !== b.p.locKind) return a.p.locKind === 'all' ? -1 : 1;
+        return a.idx - b.idx;
+      });
+      [headWide, headRest].forEach(function (h) { if (h.parentNode) h.parentNode.removeChild(h); });
+      order.forEach(function (c) {
+        if (on && c.grp !== last) { frag.appendChild(c.grp === 1 ? headWide : headRest); last = c.grp; }
+        frag.appendChild(c.el);
+        if (!c.txtEl) return;
+        c.distEl.hidden = c.dotEl.hidden = !c.near;
+        c.distEl.textContent = c.near ? fmtDist(ctx, c.near.km) : '';
+        c.txtEl.textContent = c.near ? c.near.loc.n : whereText(ctx, c.p);
+      });
+      grid.appendChild(frag);
+    }
 
     function savedCount() { return offers.filter(function (p) { return Saved.has(p.slug); }).length; }
     function updateSavedBadge() {
@@ -654,7 +798,7 @@
     function apply(animate) {
       var toks = norm(state.q), shown = 0, list;
       toks = toks ? toks.split(' ') : [];
-      var browsing = state.cat === 'all' && !toks.length && !state.saved;
+      var browsing = state.cat === 'all' && !toks.length && !state.saved && !state.near, vis = [0, 0, 0];
       cards.forEach(function (c) {
         var p = c.p, ok = true, i;
         if (state.cat !== 'all' && p.group !== state.cat) ok = false;
@@ -665,9 +809,13 @@
         /* CIS's own offer has its banner while browsing, so it leaves the grid there */
         c.el.hidden = !ok || (browsing && p.group === 'cis');
         c.el.classList.remove('is-enter');
+        if (!c.el.hidden) vis[c.grp]++;
       });
+      /* the small headings of the Near me view only show above cards, and "Other offers" only when something comes before it */
+      headWide.hidden = !vis[1];
+      headRest.hidden = !vis[2] || !(vis[0] + vis[1]);
       discover.hidden = !browsing;
-      titleEl.textContent = state.saved ? t.saved_title : toks.length ? t.results_title : state.cat === 'all' ? t.all_title : t['g_' + state.cat];
+      titleEl.textContent = state.saved ? t.saved_title : toks.length ? t.results_title : state.cat !== 'all' ? t['g_' + state.cat] : state.near ? t.near_title : t.all_title;
       countEl.textContent = shown ? t.n_offers(shown) : '';
       grid.hidden = !shown;
       empty.hidden = !!shown;
@@ -681,7 +829,7 @@
         }
       }
       if (animate && !REDUCE) {
-        list = cards.filter(function (c) { return !c.el.hidden; }).slice(0, 12);
+        list = order.filter(function (c) { return !c.el.hidden; }).slice(0, 12);
         list.forEach(function (c, i) { c.el.style.setProperty('--cc2-i', i); c.el.classList.add('is-enter'); });
         W.clearTimeout(enterTimer);
         enterTimer = W.setTimeout(function () { list.forEach(function (c) { c.el.classList.remove('is-enter'); }); }, 900);
@@ -732,6 +880,52 @@
       if (state.saved) { input.value = ''; state.q = ''; setCat('all'); }
       apply(true);
       toResults();
+    });
+
+    /* Near me: one tap asks the browser for the position, a second tap goes back to the normal view */
+    function setNear(on) {
+      state.near = on;
+      nearBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      layoutOrder();
+      apply(true);
+      toResults();
+    }
+    function nearFail(code) {
+      toast(ctx, code === 1 ? t.near_denied : code === -1 ? t.near_none : t.near_fail, 'pin', true);
+    }
+    if (nearBtn) nearBtn.addEventListener('click', function () {
+      var geo = W.navigator.geolocation, over = false, guard = 0;
+      if (nearBusy) return;
+      if (state.near) { setNear(false); return; }
+      if (ctx.pos && now() - ctx.pos.at < 120000) { setNear(true); return; }
+      if (!geo || W.isSecureContext === false) { nearFail(-1); return; }
+      function end() {
+        over = true;
+        nearBusy = false;
+        W.clearTimeout(guard);
+        nearBtn.classList.remove('is-busy');
+        nearBtn.removeAttribute('aria-busy');
+      }
+      nearBusy = true;
+      nearBtn.classList.add('is-busy');
+      nearBtn.setAttribute('aria-busy', 'true');
+      /* the browser's own timeout only starts after the visitor answers the prompt */
+      guard = W.setTimeout(function () { if (!over) { end(); nearFail(3); } }, 25000);
+      try {
+        geo.getCurrentPosition(function (g) {
+          if (over) return;
+          end();
+          ctx.pos = { lat: g.coords.latitude, lng: g.coords.longitude, at: now() };
+          setNear(true);
+        }, function (err) {
+          if (over) return;
+          end();
+          nearFail(err ? err.code : 2);
+        }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
+      } catch (e) {
+        end();
+        nearFail(-1);
+      }
     });
 
     root.addEventListener('click', function (e) {
@@ -834,7 +1028,7 @@
       return '<div class="cc2-how-row"><span class="cc2-how-ic">' + ic(icon) + '</span><div class="cc2-how-txt">' + body + '</div></div>';
     }
     function build(p) {
-      var has = !!p.discount, saved = Saved.has(p.slug), h = '', rows = '', acts = '', kind, mapLocs;
+      var has = !!p.discount, saved = Saved.has(p.slug), h = '', rows = '', acts = '', wh = '', spots, kind, mapLocs;
       h += '<div class="cc2-sh-head">' + logoHTML(p, 'cc2-sh-logo', true) +
         '<h2 class="cc2-sh-name cc2-ltr" id="cc2-sheet-title">' + esc(p.name) + '</h2>' +
         '<span class="cc2-sh-cat">' + esc(catLabel(ctx, p)) + '</span></div>';
@@ -842,20 +1036,30 @@
       if (p.detailsHtml) h += '<div class="cc2-sh-sec"><h3 class="cc2-sh-title">' + esc(t.sh_what) + '</h3><p class="cc2-sh-details cc2-ltr">' + p.detailsHtml + '</p></div>';
 
       if (has) {
-        if (p.scope === 'online') rows += row('website', esc(t.sh_online));
-        else rows += row('card', esc(t.sh_show));
+        if (p.locKind !== 'online') rows += row('card', esc(t.sh_show));
+        else if (!p.code) rows += row('website', esc(t.sh_online_how));
         if (p.code) rows += row('tag', esc(t.sh_code) + '<div class="cc2-code"><span class="cc2-code-val">' + esc(p.code) + '</span><button type="button" class="cc2-code-btn" data-cc2-copy="' + esc(p.code) + '">' + ic('copy') + '<span>' + esc(t.copy) + '</span></button></div>');
         if (p.until) rows += row('cal', esc(fill(t.sh_until, { date: fmtDate(p.until) })));
-        if (p.scope === 'all') rows += row('pin', esc(t.sh_all));
-        else if (p.locs.length) {
-          rows += row('pin', esc(t.sh_listed) + '<div class="cc2-places">' + p.locs.map(function (l) {
-            return l.m
-              ? '<a class="cc2-place" href="' + esc(l.m) + '" target="_blank" rel="noopener noreferrer"><span class="cc2-ltr">' + esc(l.n) + '</span><span class="cc2-place-go">' + esc(t.map) + ic('arrow', 'cc2-flip-rtl') + '</span></a>'
-              : '<div class="cc2-place"><span class="cc2-ltr">' + esc(l.n) + '</span></div>';
-          }).join('') + '</div>');
-        }
         h += '<div class="cc2-sh-sec"><h3 class="cc2-sh-title">' + esc(t.sh_how) + '</h3><div class="cc2-how">' + rows + '</div></div>';
       }
+
+      /* where the offer works: every place with its Map button, and the distance once the visitor's position is known */
+      if (p.locKind === 'all') wh = '<div class="cc2-how">' + row('pin', '<b>' + esc(t.wh_all) + '</b><small>' + esc(t.wh_all_sub) + '</small>') + '</div>';
+      else if (p.locKind === 'online') wh = '<div class="cc2-how">' + row('website', '<b>' + esc(t.wh_online) + '</b><small>' + esc(t.wh_online_sub) + '</small>') + '</div>';
+      else if (p.locKind === 'places') {
+        spots = p.locs.map(function (l) {
+          return { l: l, km: ctx.pos && l.lat != null ? kmBetween(ctx.pos.lat, ctx.pos.lng, l.lat, l.lng) : null };
+        });
+        if (ctx.pos) spots.sort(function (a, b) { return ((a.km == null) - (b.km == null)) || ((a.km || 0) - (b.km || 0)); });
+        wh = '<div class="cc2-places">' + spots.map(function (s) {
+          var inner = ic('pin') + '<span class="cc2-place-name" dir="auto">' + esc(s.l.n) + '</span>' +
+            (s.km != null ? '<span class="cc2-place-dist">' + esc(fmtDist(ctx, s.km)) + '</span>' : '');
+          return s.l.m
+            ? '<a class="cc2-place" href="' + esc(s.l.m) + '" target="_blank" rel="noopener noreferrer">' + inner + '<span class="cc2-place-go">' + esc(t.map) + ic('arrow', 'cc2-flip-rtl') + '</span></a>'
+            : '<div class="cc2-place">' + inner + '</div>';
+        }).join('') + '</div>';
+      }
+      if (wh) h += '<div class="cc2-sh-sec"><h3 class="cc2-sh-title">' + esc(t.wh_title) + '</h3>' + wh + '</div>';
 
       if (p.link) {
         kind = linkKind(p.link);

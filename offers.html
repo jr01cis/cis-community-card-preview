@@ -48,20 +48,58 @@
       location.href = location.pathname + (l === 'ar' ? '?lang=ar' : '') + (demo ? (l === 'ar' ? '&' : '?') + 'demo=1' : '') + location.hash;
     });
   });
-  /* ?demo=1 adds one made-up partner with every optional field filled, to review the full sheet.
-     It is sample data, it is not in partners.json. */
+  /* ?demo=1 only: SAMPLE data to review locations and a fully filled offer. None of it is in partners.json,
+     and nothing here runs without ?demo=1. */
   if (demo && window.CC_PARTNERS) {
+    /* approximate town centres */
+    var TOWNS = {
+      'Baakline': [33.6797, 35.5583], 'Tripoli': [34.4367, 35.8497], 'Zahle': [33.8463, 35.9020],
+      'Sodeco': [33.8872, 35.5106], 'Mansourieh': [33.8597, 35.5683], 'Hazmieh': [33.8556, 35.5403],
+      'Achrafieh': [33.8869, 35.5203], 'Monot': [33.8895, 35.5098], 'Beirut': [33.8966, 35.5053],
+      'Hamra': [33.8959, 35.4828], 'Bliss': [33.9003, 35.4806], 'Jbeil': [34.1230, 35.6519], 'Jeita': [33.9436, 35.6417]
+    };
+    /* the partners whose details are only a town today: one place each, at that town */
+    var ONE_PLACE = {
+      '59 Resto-Cafe': 'Baakline', "Addy's Resto": 'Baakline', 'Soi': 'Baakline', 'Un Basilico': 'Baakline', 'Fit4Life': 'Baakline',
+      'Baguette Club': 'Tripoli', 'Cobra Muay Thai': 'Tripoli', 'Wow Zone': 'Tripoli', 'Style & More': 'Tripoli',
+      'Calm Cafe': 'Zahle', 'Beauty Square': 'Sodeco', 'Coiffeurs Co': 'Sodeco', 'Institut Espace Beauté': 'Mansourieh',
+      'Piercing by Dee': 'Hazmieh', 'Tony Karam': 'Achrafieh', 'Drip & Sip': 'Monot', 'By E Beirut': 'Beirut'
+    };
+    /* its own details name these six branches */
+    var SEVERAL = { 'Zaatar w Zeit': ['Sodeco', 'Hamra', 'Jbeil', 'Bliss', 'Jeita', 'Tripoli'] };
+    var ALL_BRANCHES = ['Dunkin Donuts', 'Hawa Chicken', 'JouéClub', 'Toys 4 Less'];
+    var ONLINE = ['Chantati'];
+    var place = function (town, i) {
+      var c = TOWNS[town];
+      /* a small shift so partners in the same town are not on the exact same point */
+      return {
+        n: town, lat: c[0] + ((i % 5) - 2) * 0.0012, lng: c[1] + (((i * 3) % 5) - 2) * 0.0015,
+        m: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(town + ', Lebanon')
+      };
+    };
+    window.CC_PARTNERS.forEach(function (r, i) {
+      if (ONE_PLACE[r.name]) { r.scope = 'listed'; r.locs = [place(ONE_PLACE[r.name], i)]; }
+      else if (SEVERAL[r.name]) { r.scope = 'listed'; r.locs = SEVERAL[r.name].map(function (town, k) { return place(town, i + k); }); }
+      else if (ALL_BRANCHES.indexOf(r.name) >= 0) r.scope = 'all';
+      else if (ONLINE.indexOf(r.name) >= 0) r.scope = 'online';
+    });
+    /* one made-up partner with every optional field filled. Its places test the three cases:
+       coordinates read from a long link, from a ?query= link, and a place with no link at all */
     window.CC_PARTNERS.push({
       name: 'Sample Cafe (demo data)', cat: 'Restaurants and Cafes', discount: '20% OFF',
       details: 'On dine-in and takeaway. This entry is sample data, it shows an offer with every field filled.',
       code: 'SAMPLE20', until: '2027-06-30', link: 'https://www.instagram.com/ciscareercommunity/', where: 'nowall', tile: '',
       scope: 'listed', phone: '+961 81 666 804',
       locs: [
-        { n: 'Hamra, Beirut', m: 'https://www.google.com/maps/search/?api=1&query=Hamra+Beirut' },
-        { n: 'Jounieh', m: 'https://www.google.com/maps/search/?api=1&query=Jounieh' },
+        { n: 'Hamra', m: 'https://www.google.com/maps/@33.8959,35.4828,16z' },
+        { n: 'Jounieh', m: 'https://www.google.com/maps/search/?api=1&query=33.9808,35.6178' },
         { n: 'Tripoli', m: '' }
       ]
     });
+    var note = document.createElement('div');
+    note.className = 'cc2-proto-note';
+    note.textContent = lang === 'ar' ? 'مواقع تجريبية للمراجعة. ليست بيانات حقيقية للشركاء.' : 'Sample locations for review. Not real partner data.';
+    document.querySelector('.cc2-proto-header').insertAdjacentElement('afterend', note);
   }
 })();
 </script>
